@@ -1,0 +1,1508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="THE SYSTEM">
+<meta name="theme-color" content="#020509">
+<meta name="description" content="Rohit Mazumdar — Personal Leveling System">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>THE SYSTEM — ROHIT MAZUMDAR</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Share+Tech+Mono&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #020509;
+  --bg2: #060d18;
+  --panel: rgba(6, 16, 32, 0.92);
+  --blue: #38bdf8;
+  --blue2: #0ea5e9;
+  --purple: #a78bfa;
+  --gold: #fbbf24;
+  --red: #f87171;
+  --green: #34d399;
+  --orange: #fb923c;
+  --border: rgba(56, 189, 248, 0.18);
+  --border2: rgba(56, 189, 248, 0.08);
+  --text: #cbd5e1;
+  --text2: #64748b;
+  --glow: 0 0 20px rgba(56,189,248,0.15);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Barlow', sans-serif;
+  overflow: hidden;
+}
+
+/* ── SCANLINES ── */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ── BOOT SCREEN ── */
+#boot {
+  position: fixed; inset: 0; z-index: 1000;
+  background: #000;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 1.5rem;
+}
+.boot-warning {
+  font-family: 'Orbitron', monospace;
+  font-size: clamp(1rem, 3vw, 1.8rem);
+  font-weight: 900;
+  color: var(--blue);
+  text-align: center;
+  letter-spacing: 0.1em;
+  animation: warningFlash 0.6s steps(1) infinite;
+  text-shadow: 0 0 40px var(--blue);
+  padding: 0 1rem;
+}
+@keyframes warningFlash { 50% { opacity: 0.3; } }
+.boot-lines { display: flex; flex-direction: column; gap: 0.4rem; width: min(400px, 90vw); }
+.boot-line {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.75rem;
+  color: rgba(56,189,248,0.5);
+  opacity: 0;
+  animation: lineIn 0.1s ease forwards;
+}
+@keyframes lineIn { to { opacity: 1; } }
+.boot-line.done { color: var(--green); }
+.boot-player {
+  font-family: 'Orbitron', monospace;
+  font-size: clamp(0.8rem, 2vw, 1rem);
+  color: rgba(56,189,248,0.4);
+  letter-spacing: 0.3em;
+  opacity: 0;
+  animation: lineIn 0.3s ease 3.2s forwards;
+}
+
+/* ── LAYOUT ── */
+#app {
+  display: none;
+  height: 100vh;
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+}
+#app.visible { display: flex; }
+
+/* ── TOP BAR ── */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 1.2rem;
+  background: rgba(2,5,9,0.98);
+  border-bottom: 1px solid var(--border2);
+  flex-shrink: 0;
+  gap: 1rem;
+}
+.topbar-left {
+  display: flex; align-items: center; gap: 0.8rem;
+}
+.topbar-logo {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.75rem;
+  font-weight: 900;
+  color: var(--blue);
+  letter-spacing: 0.2em;
+  text-shadow: 0 0 12px rgba(56,189,248,0.4);
+}
+.topbar-level {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.7rem;
+  color: var(--gold);
+  background: rgba(251,191,36,0.08);
+  border: 1px solid rgba(251,191,36,0.2);
+  padding: 0.2rem 0.6rem;
+}
+.topbar-right {
+  display: flex; align-items: center; gap: 0.5rem;
+}
+.topbar-date {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--text2);
+}
+.topbar-rank {
+  font-size: 0.65rem;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid rgba(167,139,250,0.3);
+  color: var(--purple);
+  font-family: 'Orbitron', monospace;
+  letter-spacing: 0.1em;
+}
+
+/* ── NAV ── */
+.nav {
+  display: flex;
+  background: rgba(2,5,9,0.95);
+  border-bottom: 1px solid var(--border2);
+  flex-shrink: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.nav::-webkit-scrollbar { display: none; }
+.nav-btn {
+  flex: 1;
+  min-width: 70px;
+  padding: 0.55rem 0.5rem;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--text2);
+  font-family: 'Orbitron', monospace;
+  font-size: 0.55rem;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex; flex-direction: column;
+  align-items: center; gap: 0.2rem;
+  white-space: nowrap;
+}
+.nav-btn .nav-icon { font-size: 1rem; }
+.nav-btn:hover { color: var(--blue); }
+.nav-btn.active {
+  color: var(--blue);
+  border-bottom-color: var(--blue);
+  background: rgba(56,189,248,0.04);
+}
+
+/* ── SCREENS ── */
+.screens {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+.screen {
+  display: none;
+  height: 100%;
+  overflow-y: auto;
+  padding: 1rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.screen.active { display: block; }
+.screen::-webkit-scrollbar { width: 4px; }
+.screen::-webkit-scrollbar-track { background: transparent; }
+.screen::-webkit-scrollbar-thumb { background: var(--border); }
+
+/* ── SECTION TITLE ── */
+.sec-title {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.25em;
+  color: var(--blue);
+  margin-bottom: 0.7rem;
+  display: flex; align-items: center; gap: 0.6rem;
+}
+.sec-title::after {
+  content: '';
+  flex: 1; height: 1px;
+  background: linear-gradient(90deg, var(--border), transparent);
+}
+
+/* ── PANEL ── */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border2);
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+.panel-sm { padding: 0.75rem; }
+
+/* ── STATUS SCREEN ── */
+.player-hero {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 1.2rem;
+  margin-bottom: 1rem;
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  position: relative;
+  overflow: hidden;
+}
+.player-hero::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--blue), transparent);
+  animation: scan 3s linear infinite;
+}
+@keyframes scan { 0%{transform:translateX(-100%)} 100%{transform:translateX(100%)} }
+
+.hero-avatar {
+  width: 72px; height: 72px;
+  flex-shrink: 0;
+  border: 1.5px solid var(--blue);
+  background: rgba(56,189,248,0.05);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 2rem;
+  box-shadow: var(--glow);
+  position: relative;
+}
+.hero-avatar::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border: 1px solid rgba(56,189,248,0.15);
+}
+.hero-info { flex: 1; min-width: 0; }
+.hero-name {
+  font-family: 'Orbitron', monospace;
+  font-size: clamp(0.85rem, 3vw, 1.1rem);
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hero-class {
+  font-size: 0.7rem;
+  color: var(--purple);
+  letter-spacing: 0.1em;
+  margin: 0.2rem 0 0.7rem;
+}
+.hero-lv-row {
+  display: flex; align-items: center; gap: 0.8rem;
+}
+.hero-lv {
+  font-family: 'Orbitron', monospace;
+  font-size: 1.3rem;
+  font-weight: 900;
+  color: var(--gold);
+  text-shadow: 0 0 12px rgba(251,191,36,0.3);
+  flex-shrink: 0;
+}
+.exp-wrap { flex: 1; }
+.exp-label {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.6rem;
+  color: var(--text2);
+  margin-bottom: 0.25rem;
+  display: flex; justify-content: space-between;
+}
+.bar { height: 5px; background: rgba(255,255,255,0.05); border: 1px solid var(--border2); overflow: hidden; }
+.bar-inner {
+  height: 100%;
+  transition: width 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+}
+.bar-inner::after {
+  content: '';
+  position: absolute;
+  right: 0; top: 0;
+  width: 3px; height: 100%;
+  background: #fff; opacity: 0.7;
+  box-shadow: 0 0 4px currentColor;
+}
+.bar-blue { background: linear-gradient(90deg, #0c4a6e, var(--blue)); }
+.bar-gold { background: linear-gradient(90deg, #78350f, var(--gold)); }
+.bar-green { background: linear-gradient(90deg, #064e3b, var(--green)); }
+.bar-red { background: linear-gradient(90deg, #7f1d1d, var(--red)); }
+.bar-purple { background: linear-gradient(90deg, #3b0764, var(--purple)); }
+.bar-orange { background: linear-gradient(90deg, #7c2d12, var(--orange)); }
+
+/* stats */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+.stat-box {
+  background: var(--panel);
+  border: 1px solid var(--border2);
+  padding: 0.7rem 0.5rem;
+  text-align: center;
+  transition: border-color 0.2s;
+}
+.stat-box:hover { border-color: rgba(56,189,248,0.35); }
+.stat-icon { font-size: 1.1rem; margin-bottom: 0.15rem; }
+.stat-lbl {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.5rem;
+  letter-spacing: 0.15em;
+  color: var(--text2);
+  margin-bottom: 0.25rem;
+}
+.stat-val {
+  font-family: 'Orbitron', monospace;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--blue);
+}
+.stat-track {
+  font-size: 0.55rem;
+  color: var(--text2);
+  margin-top: 0.1rem;
+}
+
+/* goals progress */
+.goal-row {
+  display: flex; align-items: center; gap: 0.8rem;
+  margin-bottom: 0.7rem;
+}
+.goal-row:last-child { margin-bottom: 0; }
+.goal-icon { font-size: 0.9rem; flex-shrink: 0; width: 20px; text-align: center; }
+.goal-info { flex: 1; min-width: 0; }
+.goal-name {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 0.25rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.goal-sub { font-size: 0.62rem; color: var(--text2); }
+.goal-pct {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.7rem;
+  color: var(--gold);
+  flex-shrink: 0;
+}
+
+/* ── QUESTS SCREEN ── */
+.quest-tabs {
+  display: flex; gap: 0.4rem; margin-bottom: 0.8rem;
+  overflow-x: auto; scrollbar-width: none;
+}
+.quest-tabs::-webkit-scrollbar { display: none; }
+.qtab {
+  padding: 0.3rem 0.8rem;
+  background: none;
+  border: 1px solid var(--border2);
+  color: var(--text2);
+  font-family: 'Orbitron', monospace;
+  font-size: 0.55rem;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.qtab.active, .qtab:hover {
+  border-color: var(--blue);
+  color: var(--blue);
+  background: rgba(56,189,248,0.05);
+}
+
+.quest-list { display: flex; flex-direction: column; gap: 0.4rem; }
+
+.quest-card {
+  background: var(--panel);
+  border: 1px solid var(--border2);
+  padding: 0.75rem;
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  transition: border-color 0.15s;
+  cursor: pointer;
+}
+.quest-card:hover { border-color: rgba(56,189,248,0.3); }
+.quest-card.completed { opacity: 0.45; }
+.quest-card.completed .q-name { text-decoration: line-through; color: var(--text2); }
+
+.q-check {
+  width: 18px; height: 18px;
+  border: 1.5px solid var(--blue);
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.65rem;
+  transition: all 0.2s;
+  margin-top: 1px;
+}
+.q-check.done {
+  background: rgba(52,211,153,0.1);
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.q-body { flex: 1; min-width: 0; }
+.q-tags { display: flex; gap: 0.3rem; margin-bottom: 0.3rem; flex-wrap: wrap; }
+.q-tag {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.5rem;
+  letter-spacing: 0.08em;
+  padding: 0.1rem 0.35rem;
+  border: 1px solid;
+}
+.tag-hpcl { color: #f87171; border-color: rgba(248,113,113,0.3); background: rgba(248,113,113,0.06); }
+.tag-bsnl { color: #34d399; border-color: rgba(52,211,153,0.3); background: rgba(52,211,153,0.06); }
+.tag-ai { color: #38bdf8; border-color: rgba(56,189,248,0.3); background: rgba(56,189,248,0.06); }
+.tag-gym { color: #fb923c; border-color: rgba(251,146,60,0.3); background: rgba(251,146,60,0.06); }
+.tag-life { color: #a78bfa; border-color: rgba(167,139,250,0.3); background: rgba(167,139,250,0.06); }
+.tag-daily { color: #94a3b8; border-color: rgba(148,163,184,0.3); background: rgba(148,163,184,0.06); }
+.tag-main { color: #fbbf24; border-color: rgba(251,191,36,0.3); background: rgba(251,191,36,0.06); }
+.tag-penalty { color: #f87171; border-color: rgba(248,113,113,0.4); background: rgba(248,113,113,0.08); }
+
+.q-name { font-size: 0.85rem; font-weight: 600; color: var(--text); margin-bottom: 0.15rem; }
+.q-desc { font-size: 0.68rem; color: var(--text2); }
+
+.q-right { text-align: right; flex-shrink: 0; }
+.q-exp {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.7rem;
+  color: var(--gold);
+}
+.q-time { font-size: 0.6rem; color: var(--text2); margin-top: 0.2rem; }
+
+/* penalty box */
+.penalty-alert {
+  background: rgba(248,113,113,0.05);
+  border: 1px solid rgba(248,113,113,0.25);
+  padding: 0.75rem;
+  margin-bottom: 0.8rem;
+  display: none;
+}
+.penalty-alert.show { display: flex; gap: 0.7rem; align-items: center; }
+.pa-icon { font-size: 1.1rem; animation: flash 1.2s steps(1) infinite; }
+@keyframes flash { 50% { opacity: 0.3; } }
+.pa-text { font-size: 0.75rem; color: rgba(248,113,113,0.9); }
+.pa-text strong { color: var(--red); }
+
+/* ── SCHEDULE SCREEN ── */
+.timeline { display: flex; flex-direction: column; gap: 0; }
+.tl-row {
+  display: flex; gap: 0; position: relative;
+}
+.tl-time {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.62rem;
+  color: var(--text2);
+  width: 60px;
+  flex-shrink: 0;
+  padding: 0.6rem 0.5rem 0.6rem 0;
+  text-align: right;
+  line-height: 1.2;
+}
+.tl-dot-wrap {
+  width: 24px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.tl-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--blue);
+  background: var(--bg);
+  margin-top: 0.75rem;
+  flex-shrink: 0;
+  box-shadow: 0 0 6px rgba(56,189,248,0.3);
+}
+.tl-line {
+  flex: 1;
+  width: 1px;
+  background: var(--border2);
+}
+.tl-card {
+  flex: 1;
+  background: var(--panel);
+  border: 1px solid var(--border2);
+  padding: 0.6rem 0.75rem;
+  margin: 0.3rem 0 0.3rem 0.4rem;
+  transition: border-color 0.2s;
+}
+.tl-card:hover { border-color: rgba(56,189,248,0.3); }
+.tl-card.active-now {
+  border-color: var(--blue);
+  box-shadow: var(--glow);
+}
+.tl-card.meal-time { border-color: rgba(251,191,36,0.25); }
+.tl-card.gym-time { border-color: rgba(251,146,60,0.25); }
+.tl-card.work-time { border-color: rgba(148,163,184,0.15); }
+.tl-label {
+  font-size: 0.8rem; font-weight: 600; color: var(--text);
+  margin-bottom: 0.15rem;
+  display: flex; align-items: center; gap: 0.5rem;
+}
+.tl-track {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.5rem;
+  letter-spacing: 0.1em;
+  padding: 0.1rem 0.3rem;
+  border: 1px solid;
+}
+.tl-sub { font-size: 0.65rem; color: var(--text2); }
+.now-badge {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.5rem;
+  letter-spacing: 0.1em;
+  padding: 0.15rem 0.4rem;
+  background: rgba(56,189,248,0.1);
+  border: 1px solid var(--blue);
+  color: var(--blue);
+  animation: flash 1s ease infinite;
+}
+
+/* ── ROADMAP SCREEN ── */
+.track-tabs {
+  display: flex; gap: 0.4rem; margin-bottom: 0.8rem;
+}
+.track-tab {
+  flex: 1;
+  padding: 0.4rem;
+  background: none;
+  border: 1px solid var(--border2);
+  color: var(--text2);
+  font-family: 'Orbitron', monospace;
+  font-size: 0.5rem;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: center;
+}
+.track-tab.hpcl.active, .track-tab.hpcl:hover { border-color: var(--red); color: var(--red); background: rgba(248,113,113,0.05); }
+.track-tab.bsnl.active, .track-tab.bsnl:hover { border-color: var(--green); color: var(--green); background: rgba(52,211,153,0.05); }
+.track-tab.ai.active, .track-tab.ai:hover { border-color: var(--blue); color: var(--blue); background: rgba(56,189,248,0.05); }
+
+.week-card {
+  background: var(--panel);
+  border: 1px solid var(--border2);
+  margin-bottom: 0.5rem;
+  overflow: hidden;
+}
+.week-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0.7rem 0.8rem;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.week-header:hover { background: rgba(56,189,248,0.03); }
+.week-title {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.65rem;
+  color: var(--text);
+  letter-spacing: 0.1em;
+}
+.week-dates { font-size: 0.6rem; color: var(--text2); }
+.week-status {
+  font-size: 0.65rem;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid;
+  font-family: 'Orbitron', monospace;
+  letter-spacing: 0.08em;
+}
+.ws-current { color: var(--blue); border-color: rgba(56,189,248,0.3); background: rgba(56,189,248,0.06); }
+.ws-done { color: var(--green); border-color: rgba(52,211,153,0.3); background: rgba(52,211,153,0.06); }
+.ws-upcoming { color: var(--text2); border-color: var(--border2); }
+.ws-urgent { color: var(--red); border-color: rgba(248,113,113,0.3); background: rgba(248,113,113,0.06); animation: flash 1.5s ease infinite; }
+
+.week-body {
+  display: none;
+  padding: 0.8rem;
+  border-top: 1px solid var(--border2);
+}
+.week-body.open { display: block; }
+.week-topic {
+  display: flex; gap: 0.6rem; align-items: flex-start;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--border2);
+  font-size: 0.75rem;
+}
+.week-topic:last-child { border-bottom: none; }
+.wt-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; margin-top: 4px; }
+.wt-red { background: var(--red); }
+.wt-green { background: var(--green); }
+.wt-blue { background: var(--blue); }
+.wt-label { color: var(--text); }
+.wt-sub { color: var(--text2); font-size: 0.65rem; margin-top: 0.1rem; }
+
+/* ── SHADOW ARMY ── */
+.shadow-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(75px, 1fr));
+  gap: 0.5rem;
+}
+.shadow-card {
+  background: rgba(5,10,20,0.9);
+  border: 1px solid rgba(167,139,250,0.15);
+  padding: 0.75rem 0.4rem;
+  text-align: center;
+  transition: all 0.2s;
+  cursor: pointer;
+  position: relative;
+}
+.shadow-card.unlocked:hover {
+  border-color: var(--purple);
+  box-shadow: 0 0 12px rgba(167,139,250,0.12);
+}
+.shadow-card.locked {
+  opacity: 0.22;
+  cursor: not-allowed;
+  filter: grayscale(1);
+}
+.sh-icon { font-size: 1.6rem; margin-bottom: 0.25rem; }
+.sh-name {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.52rem;
+  color: rgba(167,139,250,0.8);
+  letter-spacing: 0.05em;
+}
+.sh-rank { font-size: 0.55rem; color: var(--text2); margin-top: 0.15rem; }
+.sh-desc { font-size: 0.58rem; color: rgba(56,189,248,0.5); margin-top: 0.2rem; line-height: 1.3; }
+.sh-unlock-req {
+  position: absolute;
+  top: 4px; right: 4px;
+  font-size: 0.5rem;
+  color: var(--text2);
+  font-family: 'Orbitron', monospace;
+}
+
+/* ── ADD QUEST ── */
+.add-panel {
+  background: var(--panel);
+  border: 1px solid var(--border2);
+  padding: 0.85rem;
+  margin-top: 0.8rem;
+}
+.add-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.sys-input {
+  background: rgba(56,189,248,0.03);
+  border: 1px solid var(--border2);
+  color: var(--text);
+  padding: 0.45rem 0.7rem;
+  font-family: 'Barlow', sans-serif;
+  font-size: 0.8rem;
+  outline: none;
+  transition: border-color 0.2s;
+  flex: 1; min-width: 120px;
+}
+.sys-input:focus { border-color: var(--blue); }
+.sys-input::placeholder { color: var(--text2); font-size: 0.75rem; }
+.sys-select {
+  background: rgba(56,189,248,0.03);
+  border: 1px solid var(--border2);
+  color: var(--text);
+  padding: 0.45rem 0.6rem;
+  font-family: 'Barlow', sans-serif;
+  font-size: 0.78rem;
+  outline: none;
+  cursor: pointer;
+}
+.sys-btn {
+  background: rgba(56,189,248,0.08);
+  border: 1px solid var(--blue);
+  color: var(--blue);
+  padding: 0.45rem 1rem;
+  font-family: 'Orbitron', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.sys-btn:hover { background: rgba(56,189,248,0.15); box-shadow: 0 0 10px rgba(56,189,248,0.15); }
+
+/* ── NOTIFICATION ── */
+#notif {
+  position: fixed;
+  top: 0.8rem; left: 50%;
+  transform: translateX(-50%) translateY(-80px);
+  background: rgba(4,10,22,0.98);
+  border: 1px solid var(--blue);
+  padding: 0.7rem 1.5rem;
+  font-family: 'Orbitron', monospace;
+  font-size: 0.72rem;
+  color: var(--blue);
+  letter-spacing: 0.1em;
+  z-index: 500;
+  box-shadow: 0 0 25px rgba(56,189,248,0.2);
+  transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1);
+  white-space: nowrap;
+  text-align: center;
+  max-width: 90vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#notif.show { transform: translateX(-50%) translateY(0); }
+#notif.gold { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 25px rgba(251,191,36,0.2); }
+#notif.red { border-color: var(--red); color: var(--red); }
+
+/* ── URGENCY BANNER ── */
+.urgency-banner {
+  background: rgba(248,113,113,0.06);
+  border: 1px solid rgba(248,113,113,0.3);
+  padding: 0.65rem 0.9rem;
+  margin-bottom: 0.8rem;
+  display: flex; align-items: center; gap: 0.8rem;
+}
+.ub-icon { font-size: 1rem; animation: flash 0.9s steps(1) infinite; }
+.ub-text { font-size: 0.75rem; }
+.ub-text strong { color: var(--red); }
+.ub-days {
+  font-family: 'Orbitron', monospace;
+  font-size: 1.1rem;
+  font-weight: 900;
+  color: var(--red);
+  flex-shrink: 0;
+  text-shadow: 0 0 10px rgba(248,113,113,0.4);
+}
+
+/* MISC */
+.divider { height: 1px; background: var(--border2); margin: 0.8rem 0; }
+.chip {
+  display: inline-flex; align-items: center; gap: 0.3rem;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--border2);
+  font-size: 0.65rem;
+  color: var(--text2);
+}
+.empty-state {
+  text-align: center;
+  padding: 2rem;
+  color: var(--text2);
+  font-size: 0.8rem;
+}
+
+@media (max-width: 400px) {
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .hero-avatar { width: 58px; height: 58px; font-size: 1.6rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- BOOT -->
+<div id="boot">
+  <div class="boot-warning">⚠ SYSTEM ALERT ⚠<br><span style="font-size:0.55em;opacity:0.7">A NEW PLAYER HAS BEEN SELECTED</span></div>
+  <div class="boot-lines" id="bootLines"></div>
+  <div class="boot-player">INITIALIZING FOR: ROHIT MAZUMDAR</div>
+</div>
+
+<!-- NOTIFICATION -->
+<div id="notif"></div>
+
+<!-- APP -->
+<div id="app">
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-logo">◈ THE SYSTEM</div>
+      <div class="topbar-level">Lv.<span id="tbLevel">1</span></div>
+    </div>
+    <div class="topbar-right">
+      <div class="topbar-date" id="tbDate"></div>
+      <div class="topbar-rank" id="tbRank">E-RANK</div>
+    </div>
+  </div>
+
+  <!-- NAV -->
+  <nav class="nav">
+    <button class="nav-btn active" data-screen="status" onclick="switchScreen('status',this)">
+      <span class="nav-icon">⚔️</span>STATUS
+    </button>
+    <button class="nav-btn" data-screen="quests" onclick="switchScreen('quests',this)">
+      <span class="nav-icon">📋</span>QUESTS
+    </button>
+    <button class="nav-btn" data-screen="schedule" onclick="switchScreen('schedule',this)">
+      <span class="nav-icon">🕐</span>SCHEDULE
+    </button>
+    <button class="nav-btn" data-screen="roadmap" onclick="switchScreen('roadmap',this)">
+      <span class="nav-icon">🗺️</span>ROADMAP
+    </button>
+    <button class="nav-btn" data-screen="army" onclick="switchScreen('army',this)">
+      <span class="nav-icon">👥</span>ARMY
+    </button>
+  </nav>
+
+  <!-- SCREENS -->
+  <div class="screens">
+
+    <!-- STATUS -->
+    <div class="screen active" id="screen-status">
+
+      <!-- HPCL URGENCY -->
+      <div class="urgency-banner">
+        <div class="ub-icon">🔴</div>
+        <div class="ub-text"><strong>URGENT:</strong> HPCL Officer-IS application closes March 25, 2026</div>
+        <div class="ub-days" id="daysLeft">--</div>
+      </div>
+
+      <!-- PLAYER HERO -->
+      <div class="player-hero">
+        <div class="hero-avatar">🗡️</div>
+        <div class="hero-info">
+          <div class="hero-name">ROHIT MAZUMDAR</div>
+          <div class="hero-class">◆ TRIPLE-TRACK HUNTER — DATA ANALYST → AI/ML ◆</div>
+          <div class="hero-lv-row">
+            <div class="hero-lv">Lv.<span id="lvNum">1</span></div>
+            <div class="exp-wrap">
+              <div class="exp-label">
+                <span>EXP</span>
+                <span id="expTxt">0 / 100</span>
+              </div>
+              <div class="bar"><div class="bar-inner bar-blue" id="expBar" style="width:0%"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STATS -->
+      <div class="sec-title">PLAYER STATS</div>
+      <div class="stats-grid" id="statsGrid"></div>
+
+      <!-- TRACK PROGRESS -->
+      <div class="sec-title">MISSION TRACKS</div>
+      <div class="panel">
+        <div class="goal-row">
+          <div class="goal-icon">🔴</div>
+          <div class="goal-info">
+            <div class="goal-name">HPCL Officer-IS</div>
+            <div class="goal-sub">CBT Exam — May 3, 2026</div>
+            <div class="bar" style="margin-top:0.3rem"><div class="bar-inner bar-red" id="hpclBar" style="width:0%"></div></div>
+          </div>
+          <div class="goal-pct" id="hpclPct">0%</div>
+        </div>
+        <div class="divider"></div>
+        <div class="goal-row">
+          <div class="goal-icon">🟢</div>
+          <div class="goal-info">
+            <div class="goal-name">BSNL SET Telecom</div>
+            <div class="goal-sub">Exam date TBA — building parallel</div>
+            <div class="bar" style="margin-top:0.3rem"><div class="bar-inner bar-green" id="bsnlBar" style="width:0%"></div></div>
+          </div>
+          <div class="goal-pct" id="bsnlPct">0%</div>
+        </div>
+        <div class="divider"></div>
+        <div class="goal-row">
+          <div class="goal-icon">🔵</div>
+          <div class="goal-info">
+            <div class="goal-name">Data Analytics → AI/ML/Data</div>
+            <div class="goal-sub">Analytics as gateway — 18-month journey, 45 min/day</div>
+            <div class="bar" style="margin-top:0.3rem"><div class="bar-inner bar-blue" id="aiBar" style="width:0%"></div></div>
+          </div>
+          <div class="goal-pct" id="aiPct">0%</div>
+        </div>
+        <div class="divider"></div>
+        <div class="goal-row">
+          <div class="goal-icon">✈️</div>
+          <div class="goal-info">
+            <div class="goal-name">Move Abroad</div>
+            <div class="goal-sub">Japan / China — if no good opportunity in India</div>
+            <div class="bar" style="margin-top:0.3rem"><div class="bar-inner bar-purple" id="abroadBar" style="width:0%"></div></div>
+          </div>
+          <div class="goal-pct" id="abroadPct">0%</div>
+        </div>
+      </div>
+
+      <!-- STREAK -->
+      <div class="sec-title">DAILY STREAK</div>
+      <div class="panel" style="display:flex;gap:1rem;align-items:center">
+        <div style="text-align:center;flex-shrink:0">
+          <div style="font-family:'Orbitron',monospace;font-size:2rem;font-weight:900;color:var(--gold);text-shadow:0 0 15px rgba(251,191,36,0.3)" id="streakNum">0</div>
+          <div style="font-size:0.6rem;color:var(--text2);letter-spacing:0.1em">DAYS</div>
+        </div>
+        <div>
+          <div style="font-size:0.8rem;font-weight:600;color:var(--text)">Study Streak</div>
+          <div style="font-size:0.68rem;color:var(--text2);margin-top:0.2rem">Complete all daily quests to maintain streak. Miss a day — streak resets.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- QUESTS -->
+    <div class="screen" id="screen-quests">
+      <div class="penalty-alert" id="penaltyAlert">
+        <div class="pa-icon">⚠️</div>
+        <div class="pa-text"><strong>PENALTY DUNGEON WARNING:</strong> You've missed required daily quests. Complete them before midnight.</div>
+      </div>
+
+      <div class="quest-tabs">
+        <button class="qtab active" onclick="filterQuests('all',this)">ALL</button>
+        <button class="qtab" onclick="filterQuests('hpcl',this)">🔴 HPCL</button>
+        <button class="qtab" onclick="filterQuests('bsnl',this)">🟢 BSNL</button>
+        <button class="qtab" onclick="filterQuests('ai',this)">🔵 DATA/AI</button>
+        <button class="qtab" onclick="filterQuests('gym',this)">🟠 GYM</button>
+        <button class="qtab" onclick="filterQuests('life',this)">🟣 LIFE</button>
+      </div>
+
+      <div class="quest-list" id="questList"></div>
+
+      <!-- Add quest -->
+      <div class="sec-title" style="margin-top:1rem">ADD QUEST</div>
+      <div class="add-panel">
+        <div class="add-row">
+          <input class="sys-input" id="qName" placeholder="Quest name..." />
+          <select class="sys-select" id="qTrack">
+            <option value="hpcl">HPCL</option>
+            <option value="bsnl">BSNL</option>
+            <option value="ai">DATA/AI</option>
+            <option value="gym">GYM</option>
+            <option value="life">LIFE</option>
+          </select>
+          <select class="sys-select" id="qType">
+            <option value="daily">DAILY</option>
+            <option value="main">MAIN</option>
+          </select>
+          <input class="sys-input" id="qExp" placeholder="EXP" type="number" style="max-width:70px" />
+          <button class="sys-btn" onclick="addQuest()">+ ADD</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCHEDULE -->
+    <div class="screen" id="screen-schedule">
+      <div class="sec-title">TODAY'S SCHEDULE</div>
+      <div style="font-size:0.72rem;color:var(--text2);margin-bottom:0.8rem">Built around your actual day — 8AM–4PM work, 5:30–7:30PM gym, 11PM sleep.</div>
+      <div class="timeline" id="timeline"></div>
+    </div>
+
+    <!-- ROADMAP -->
+    <div class="screen" id="screen-roadmap">
+      <div class="urgency-banner" style="margin-bottom:0.8rem">
+        <div class="ub-icon">⚡</div>
+        <div class="ub-text"><strong>APPLY HPCL</strong> by March 25 at hindustanpetroleum.com — Fee ₹1,180</div>
+        <div class="ub-days" id="daysLeft2">--</div>
+      </div>
+
+      <div class="track-tabs">
+        <button class="track-tab hpcl active" onclick="switchTrack('hpcl',this)">🔴 HPCL</button>
+        <button class="track-tab bsnl" onclick="switchTrack('bsnl',this)">🟢 BSNL</button>
+        <button class="track-tab ai" onclick="switchTrack('ai',this)">🔵 DATA/AI</button>
+      </div>
+
+      <div id="weekCards"></div>
+    </div>
+
+    <!-- SHADOW ARMY -->
+    <div class="screen" id="screen-army">
+      <div class="sec-title">SHADOW ARMY</div>
+      <div style="font-size:0.72rem;color:var(--text2);margin-bottom:0.8rem">Your extracted shadows represent skills, habits, and achievements you've mastered.</div>
+      <div class="shadow-grid" id="shadowGrid"></div>
+    </div>
+
+  </div><!-- /screens -->
+</div><!-- /app -->
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────────────
+
+const SHADOWS = [
+  { id:'iron', name:'IRON WILL', icon:'🔥', rank:'E-Rank', desc:'Daily gym habit maintained', reqLv:1, unlock:'Start', locked:false },
+  { id:'scholar', name:'SCHOLAR', icon:'📚', rank:'E-Rank', desc:'Study session completed', reqLv:1, unlock:'Lv.1', locked:false },
+  { id:'analyst', name:'ANALYST', icon:'📊', rank:'D-Rank', desc:'First Python project done', reqLv:5, unlock:'Lv.5', locked:true },
+  { id:'networker', name:'NETWORKER', icon:'🌐', rank:'D-Rank', desc:'Networking mastered', reqLv:8, unlock:'Lv.8', locked:true },
+  { id:'igris', name:'IGRIS', icon:'🛡️', rank:'C-Rank', desc:'HPCL application submitted', reqLv:10, unlock:'Lv.10', locked:true },
+  { id:'coder', name:'CODER', icon:'💻', rank:'C-Rank', desc:'GitHub portfolio created', reqLv:12, unlock:'Lv.12', locked:true },
+  { id:'beru', name:'BERU', icon:'⚡', rank:'B-Rank', desc:'HPCL CBT passed', reqLv:20, unlock:'Lv.20', locked:true },
+  { id:'tusk', name:'TUSK', icon:'🦷', rank:'A-Rank', desc:'BSNL SET cleared', reqLv:30, unlock:'Lv.30', locked:true },
+  { id:'kaisel', name:'KAISEL', icon:'🐉', rank:'S-Rank', desc:'AI/ML role secured or moved abroad', reqLv:50, unlock:'Lv.50', locked:true },
+];
+
+const SCHEDULE = [
+  { time:'6:00', label:'Technical Theory', sub:'HPCL/BSNL — 1 topic per day (DBMS, Networking, OS...)', tracks:['hpcl','bsnl'], type:'study' },
+  { time:'7:00', label:'General Awareness', sub:'Current affairs, oil & gas, telecom sector news (45 min)', tracks:['hpcl','bsnl'], type:'study' },
+  { time:'7:45', label:'Morning Meal', sub:'Breakfast — quick prep, fuel for the workday ahead', tracks:['rest'], type:'meal' },
+  { time:'8:00', label:'Work — AGCL', sub:'React, Spring Boot, PostgreSQL — observe data patterns passively', tracks:['work'], type:'work' },
+  { time:'4:00', label:'Meal Prep & Lunch/Snack', sub:'Cook or eat before gym — duration varies by what you prepare', tracks:['rest'], type:'meal' },
+  { time:'5:30', label:'Gym', sub:'Full mental break — no studying. Complete recovery.', tracks:['gym'], type:'gym' },
+  { time:'7:30', label:'Post-Gym Meal', sub:'Cook dinner + eat — duration varies. Replenish after training.', tracks:['rest'], type:'meal' },
+  { time:'8:00', label:'Python / Data Science', sub:'Structured learning + Kaggle practice (45 min)', tracks:['ai'], type:'study' },
+  { time:'8:45', label:'MCQ Practice', sub:'50 questions — Aptitude + Technical alternating daily (45 min)', tracks:['hpcl','bsnl'], type:'study' },
+  { time:'9:30', label:'Revision + Notes', sub:'Weekdays: topic revision. Weekends: full mock test.', tracks:['hpcl','bsnl'], type:'study' },
+  { time:'10:30', label:'Wind Down', sub:'Light notes review or GK. No screens after 11 PM.', tracks:['rest'], type:'rest' },
+  { time:'11:00', label:'Sleep', sub:'Lights out. Recovery = performance.', tracks:['rest'], type:'rest' },
+];
+
+const TRACK_COLORS = { hpcl:'var(--red)', bsnl:'var(--green)', ai:'var(--blue)', gym:'var(--orange)', work:'var(--text2)', rest:'var(--text2)', meal:'var(--gold)' };
+
+const WEEKS = {
+  hpcl: [
+    { days:'1–5', dates:'Mar 5–9 ✓', focus:'DBMS: SQL, normalization, ER diagrams, joins', sub:'Gate Smashers DBMS playlist + IndiaBix MCQs — wrapping up today', status:'current' },
+    { days:'6–10', dates:'Mar 10–14', focus:'Networking: OSI, TCP/IP, protocols, subnetting', sub:'Gate Smashers CN + Neso Academy — High ROI (HPCL+BSNL)', status:'upcoming' },
+    { days:'11–15', dates:'Mar 15–19', focus:'OS: scheduling, memory, deadlock, file systems', sub:'Gate Smashers OS playlist', status:'upcoming' },
+    { days:'16–20', dates:'Mar 20–24', focus:'Data Structures: arrays, trees, sorting, complexity', sub:'Jenny\'s Lectures + Abdul Bari Algorithms', status:'upcoming' },
+    { days:'21', dates:'Mar 25 ⚡', focus:'⚡ HPCL APPLICATION DEADLINE — Apply today!', sub:'hindustanpetroleum.com — Fee ₹1,180 — Do NOT miss this', status:'urgent' },
+    { days:'22–26', dates:'Mar 26–30', focus:'Cybersecurity + Software Engineering + Cloud/ERP', sub:'KnowledgeGATE + Gate Smashers SE', status:'upcoming' },
+    { days:'27–31', dates:'Mar 31–Apr 4', focus:'Full topic revision round 1 — all HPCL subjects', sub:'All notes + IndiaBix drills', status:'upcoming' },
+    { days:'32–41', dates:'Apr 5–15', focus:'Mock tests begin — daily 50 MCQs minimum', sub:'Oliveboard PSU mocks + Testbook', status:'upcoming' },
+    { days:'42–51', dates:'Apr 16–25', focus:'Speed drills + weak area deep revision', sub:'Target 65%+ score consistently on practice tests', status:'upcoming' },
+    { days:'52–58', dates:'Apr 26–May 2', focus:'Final HPCL mocks + notes only. Documents ready.', sub:'Sleep by 10 PM on May 2. No new topics.', status:'upcoming' },
+    { days:'59', dates:'May 3 🎯', focus:'🎯 HPCL CBT EXAM DAY', sub:'Give it everything. This is what all of it was for.', status:'upcoming' },
+  ],
+  bsnl: [
+    { days:'1–10', dates:'Mar 5–14', focus:'IP/Data Networks (OSI, TCP/IP, MPLS) — OVERLAP with HPCL', sub:'Study once, applies to both exams — highest ROI. Week 1 ending today.', status:'current' },
+    { days:'11–20', dates:'Mar 15–24', focus:'Emerging Tech: IoT, Cloud, SDN, AI in Telecom', sub:'Gate Wallah Emerging Tech + freeCodeCamp Cloud — overlaps HPCL Cloud/ERP', status:'upcoming' },
+    { days:'21–25', dates:'Mar 25–29', focus:'⚠️ Signals & Modulation (15%)', sub:'Gate Wallah ECE Signals — focus on MCQ patterns only, no deep math', status:'upcoming' },
+    { days:'26–30', dates:'Mar 30–Apr 3', focus:'⚠️ Wireless: 2G/3G/LTE/5G (15%)', sub:'Techplayon 5G + Gate Wallah Wireless Comm — focus on 4G/5G architecture', status:'upcoming' },
+    { days:'31–34', dates:'Apr 4–7', focus:'⚠️ Optical Fiber: DWDM, GPON, EPON (15%)', sub:'Neso Academy Optical Fiber — conceptual reading only, no deep math', status:'upcoming' },
+    { days:'35–36', dates:'Apr 8–9', focus:'Project Management: PERT/CPM (10%)', sub:'Shared with HPCL Software Engineering — study once, easy marks', status:'upcoming' },
+    { days:'37+', dates:'Apr 10 onwards', focus:'BSNL Mock tests — Testbook + ToppersExam', sub:'50 telecom MCQs/day. Watch for exam date announcement.', status:'upcoming' },
+  ],
+  ai: [
+    { days:'1–5', dates:'Mar 5–9 ✓', focus:'Install Python — variables, loops, functions, basics', sub:'IBM Python for Data Science (Coursera audit free) — finishing today', status:'current' },
+    { days:'6–10', dates:'Mar 10–14', focus:'Pandas intro: load, filter, groupby', sub:'Codebasics YouTube — India-focused, practical tutorials', status:'upcoming' },
+    { days:'11–15', dates:'Mar 15–19', focus:'Download & clean energy dataset from data.gov.in', sub:'Assam electricity/gas consumption data — real-world practice', status:'upcoming' },
+    { days:'16–20', dates:'Mar 20–24', focus:'Pandas: answer 5 meaningful questions from dataset', sub:'Kaggle Learn Python micro-course alongside', status:'upcoming' },
+    { days:'21–25', dates:'Mar 25–29', focus:'Matplotlib: 3 chart types from energy data', sub:'freeCodeCamp Data Analysis — watch in segments during evening slot', status:'upcoming' },
+    { days:'26–31', dates:'Mar 30–Apr 4', focus:'Project #1 complete — push to GitHub', sub:'Create GitHub profile, write a proper README, share on LinkedIn', status:'upcoming' },
+    { days:'32–41', dates:'Apr 5–15', focus:'Seaborn basics + statistics fundamentals', sub:'Descriptive stats, distributions — build Project #2 foundation', status:'upcoming' },
+    { days:'42–51', dates:'Apr 16–25', focus:'Project #2: gas/energy trend visualization', sub:'Apply to AGCL-style energy data. Push to GitHub. Share on LinkedIn.', status:'upcoming' },
+    { days:'52+', dates:'Apr 26 onwards', focus:'30 min Python only — maintain the streak', sub:'HPCL exam mode — keep habit alive, full pace resumes May 4', status:'upcoming' },
+  ],
+};
+
+const DEFAULT_QUESTS = [
+  // Daily HPCL
+  { id:1, name:'Morning Theory Session', desc:'Study 1 HPCL/BSNL topic for 1 hour (6:00–7:00 AM)', track:'hpcl', type:'daily', exp:25, done:false, time:'6:00 AM' },
+  { id:2, name:'General Awareness', desc:'Current affairs + oil & gas news (45 min)', track:'hpcl', type:'daily', exp:15, done:false, time:'7:00 AM' },
+  { id:3, name:'MCQ Practice', desc:'50 questions — Aptitude + Technical (8:45–9:30 PM)', track:'hpcl', type:'daily', exp:20, done:false, time:'8:45 PM' },
+  { id:4, name:'Evening Revision', desc:'Topic revision + notes (9:30–10:30 PM)', track:'hpcl', type:'daily', exp:20, done:false, time:'9:30 PM' },
+  // Daily BSNL
+  { id:5, name:'BSNL Overlap Topics', desc:'IP Networks / Emerging Tech (parallel with HPCL study)', track:'bsnl', type:'daily', exp:15, done:false, time:'6:00 AM' },
+  // Daily Data/AI
+  { id:6, name:'Python / Data Science', desc:'Structured learning + Kaggle (45 min, 8:00–8:45 PM)', track:'ai', type:'daily', exp:20, done:false, time:'8:00 PM' },
+  // Gym
+  { id:7, name:'Gym Session', desc:'5:30–7:30 PM — complete mental break, full recovery', track:'gym', type:'daily', exp:25, done:false, time:'5:30 PM' },
+  // Main Quests
+  { id:8, name:'Apply for HPCL Officer-IS', desc:'Apply at hindustanpetroleum.com before March 25 — Fee ₹1,180', track:'hpcl', type:'main', exp:100, done:false, time:'⚡ URGENT' },
+  { id:9, name:'Complete Week 1 — DBMS', desc:'Finish SQL, normalization, ER diagrams, joins', track:'hpcl', type:'main', exp:80, done:false, time:'Mar 5–9' },
+  { id:10, name:'Install Python & Write First Script', desc:'Setup environment + run your first data script', track:'ai', type:'main', exp:60, done:false, time:'Mar 5–9' },
+  { id:11, name:'Create GitHub Profile', desc:'Push first code — start building your portfolio', track:'ai', type:'main', exp:50, done:false, time:'Mar 9' },
+  { id:12, name:'HPCL First Mock Test', desc:'Take a full practice test on Oliveboard', track:'hpcl', type:'main', exp:100, done:false, time:'Apr 1' },
+  { id:13, name:'Project #1 on GitHub', desc:'Complete energy dataset analysis + push to GitHub', track:'ai', type:'main', exp:150, done:false, time:'Apr 4' },
+  { id:14, name:'Start 5G/Wireless Study', desc:'BSNL weak area — Wireless 2G/3G/LTE/5G (15% of exam)', track:'bsnl', type:'main', exp:70, done:false, time:'Mar 26' },
+  { id:15, name:'🎯 Crack HPCL CBT Exam', desc:'The primary objective — May 3, 2026. Everything leads here.', track:'hpcl', type:'main', exp:500, done:false, time:'May 3' },
+];
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let S = JSON.parse(localStorage.getItem('rohit_system_v2') || 'null') || {
+  level: 1,
+  exp: 0,
+  expNeeded: 100,
+  streak: 0,
+  lastDate: null,
+  stats: { STR:10, INT:10, VIT:10, AGI:10, END:10, WIL:10 },
+  quests: JSON.parse(JSON.stringify(DEFAULT_QUESTS)),
+  shadows: JSON.parse(JSON.stringify(SHADOWS)),
+  trackProgress: { hpcl:0, bsnl:0, ai:0, abroad:0 },
+  nextId: 100,
+  activeTrack: 'hpcl',
+  activeQFilter: 'all',
+};
+
+function save() { localStorage.setItem('rohit_system_v2', JSON.stringify(S)); }
+
+// ─── BOOT ────────────────────────────────────────────────────────────────────
+const bootMsgs = [
+  '> Scanning for eligible player...',
+  '> Player detected: ROHIT MAZUMDAR',
+  '> Location: Goalpara, Assam, IN',
+  '> Class assigned: TRIPLE-TRACK HUNTER',
+  '> Missions loaded: HPCL × BSNL × DATA/AI',
+  '> Shadow Army initializing...',
+  '> System is ready.',
+];
+
+function runBoot() {
+  const container = document.getElementById('bootLines');
+  bootMsgs.forEach((msg, i) => {
+    const el = document.createElement('div');
+    el.className = 'boot-line';
+    el.textContent = msg;
+    el.style.animationDelay = (0.3 + i * 0.35) + 's';
+    if (i === bootMsgs.length - 1) el.classList.add('done');
+    container.appendChild(el);
+  });
+  setTimeout(() => {
+    document.getElementById('boot').style.opacity = '0';
+    document.getElementById('boot').style.transition = 'opacity 0.5s';
+    setTimeout(() => {
+      document.getElementById('boot').style.display = 'none';
+      document.getElementById('app').classList.add('visible');
+      renderAll();
+    }, 500);
+  }, 3800);
+}
+
+// ─── SCREEN SWITCH ───────────────────────────────────────────────────────────
+function switchScreen(id, btn) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ─── RENDER ALL ──────────────────────────────────────────────────────────────
+function renderAll() {
+  updateTopbar();
+  renderStats();
+  renderExpBar();
+  renderTrackProgress();
+  renderStreak();
+  renderQuests();
+  renderSchedule();
+  renderWeeks();
+  renderShadows();
+  updateDaysLeft();
+  checkPenalty();
+}
+
+// ─── TOPBAR ──────────────────────────────────────────────────────────────────
+function updateTopbar() {
+  document.getElementById('tbLevel').textContent = S.level;
+  const now = new Date();
+  document.getElementById('tbDate').textContent = now.toLocaleDateString('en-IN', { day:'numeric', month:'short' });
+  const ranks = [[1,'E-RANK'],[10,'D-RANK'],[20,'C-RANK'],[30,'B-RANK'],[40,'A-RANK'],[50,'S-RANK']];
+  let rank = 'E-RANK';
+  for (const [lv, r] of ranks) { if (S.level >= lv) rank = r; }
+  document.getElementById('tbRank').textContent = rank;
+}
+
+// ─── DAYS LEFT ───────────────────────────────────────────────────────────────
+function updateDaysLeft() {
+  const deadline = new Date('2026-03-25');
+  const today = new Date();
+  const diff = Math.ceil((deadline - today) / (1000*60*60*24));
+  const txt = diff > 0 ? diff + 'd' : (diff === 0 ? 'TODAY' : 'PASSED');
+  ['daysLeft','daysLeft2'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = txt;
+  });
+}
+
+// ─── STATS ───────────────────────────────────────────────────────────────────
+const STAT_META = {
+  STR: { icon:'💪', lbl:'STRENGTH', track:'Gym sessions' },
+  INT: { icon:'🧠', lbl:'INTELLIGENCE', track:'Study hours' },
+  VIT: { icon:'❤️', lbl:'VITALITY', track:'Health / sleep' },
+  AGI: { icon:'⚡', lbl:'AGILITY', track:'Speed / focus' },
+  END: { icon:'🛡️', lbl:'ENDURANCE', track:'Consistency' },
+  WIL: { icon:'🔥', lbl:'WILLPOWER', track:'Streak days' },
+};
+
+function renderStats() {
+  const g = document.getElementById('statsGrid');
+  g.innerHTML = '';
+  for (const [k, v] of Object.entries(S.stats)) {
+    const m = STAT_META[k];
+    const el = document.createElement('div');
+    el.className = 'stat-box';
+    el.innerHTML = `
+      <div class="stat-icon">${m.icon}</div>
+      <div class="stat-lbl">${m.lbl}</div>
+      <div class="stat-val">${v}</div>
+      <div class="stat-track">${m.track}</div>
+    `;
+    g.appendChild(el);
+  }
+}
+
+// ─── EXP BAR ─────────────────────────────────────────────────────────────────
+function renderExpBar() {
+  const pct = Math.min((S.exp / S.expNeeded) * 100, 100);
+  document.getElementById('expBar').style.width = pct + '%';
+  document.getElementById('expTxt').textContent = `${S.exp} / ${S.expNeeded}`;
+  document.getElementById('lvNum').textContent = S.level;
+  document.getElementById('tbLevel').textContent = S.level;
+}
+
+// ─── TRACK PROGRESS ──────────────────────────────────────────────────────────
+function renderTrackProgress() {
+  const tp = S.trackProgress;
+  const set = (id, pctId, val) => {
+    const el = document.getElementById(id);
+    if (el) el.style.width = val + '%';
+    const p = document.getElementById(pctId);
+    if (p) p.textContent = Math.round(val) + '%';
+  };
+  set('hpclBar','hpclPct', tp.hpcl);
+  set('bsnlBar','bsnlPct', tp.bsnl);
+  set('aiBar','aiPct', tp.ai);
+  set('abroadBar','abroadPct', tp.abroad);
+}
+
+// ─── STREAK ──────────────────────────────────────────────────────────────────
+function renderStreak() {
+  document.getElementById('streakNum').textContent = S.streak;
+}
+
+// ─── QUESTS ──────────────────────────────────────────────────────────────────
+let questFilter = 'all';
+function filterQuests(f, btn) {
+  questFilter = f;
+  document.querySelectorAll('.qtab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  renderQuests();
+}
+
+function renderQuests() {
+  const list = document.getElementById('questList');
+  let quests = S.quests;
+  if (questFilter !== 'all') quests = quests.filter(q => q.track === questFilter);
+  // Sort: undone first, then daily before main
+  quests = [...quests].sort((a,b) => {
+    if (a.done !== b.done) return a.done ? 1 : -1;
+    if (a.type !== b.type) return a.type === 'main' ? 1 : -1;
+    return 0;
+  });
+
+  if (quests.length === 0) {
+    list.innerHTML = '<div class="empty-state">No quests in this category.</div>';
+    return;
+  }
+
+  list.innerHTML = '';
+  quests.forEach(q => {
+    const card = document.createElement('div');
+    card.className = 'quest-card' + (q.done ? ' completed' : '');
+    const trackTag = `<span class="q-tag tag-${q.track}">${q.track.toUpperCase()}</span>`;
+    const typeTag = `<span class="q-tag tag-${q.type}">${q.type.toUpperCase()}</span>`;
+    card.innerHTML = `
+      <div class="q-check ${q.done ? 'done' : ''}" onclick="toggleQuest(${q.id})">${q.done ? '✓' : ''}</div>
+      <div class="q-body">
+        <div class="q-tags">${trackTag}${typeTag}</div>
+        <div class="q-name">${q.name}</div>
+        <div class="q-desc">${q.desc}</div>
+      </div>
+      <div class="q-right">
+        <div class="q-exp">+${q.exp} EXP</div>
+        <div class="q-time">${q.time || ''}</div>
+      </div>
+    `;
+    list.appendChild(card);
+  });
+}
+
+function toggleQuest(id) {
+  const q = S.quests.find(x => x.id === id);
+  if (!q) return;
+  if (q.done) {
+    q.done = false;
+    S.exp = Math.max(0, S.exp - q.exp);
+    // revert track progress
+    updateTrackProgress(q.track, -q.exp);
+  } else {
+    q.done = true;
+    gainExp(q.exp, q.track);
+    showNotif(`✓ ${q.name} — +${q.exp} EXP`);
+    checkStreak();
+  }
+  renderQuests();
+  renderExpBar();
+  renderTrackProgress();
+  renderStreak();
+  checkPenalty();
+  save();
+}
+
+function updateTrackProgress(track, expDelta) {
+  const map = { hpcl:'hpcl', bsnl:'bsnl', ai:'ai', gym:'abroad', life:'abroad' };
+  const key = map[track] || 'hpcl';
+  S.trackProgress[key] = Math.max(0, Math.min(100, S.trackProgress[key] + expDelta * 0.05));
+}
+
+function checkPenalty() {
+  const missed = S.quests.filter(q => q.type === 'daily' && !q.done).length;
+  const alert = document.getElementById('penaltyAlert');
+  if (alert) alert.classList.toggle('show', missed >= 3);
+}
+
+function checkStreak() {
+  const today = new Date().toDateString();
+  if (S.lastDate !== today) {
+    const yesterday = new Date(); yesterday.setDate(yesterday.getDate()-1);
+    if (S.lastDate === yesterday.toDateString()) {
+      S.streak++;
+    } else if (S.lastDate !== today) {
+      S.streak = 1;
+    }
+    S.lastDate = today;
+  }
+}
+
+function gainExp(amount, track) {
+  S.exp += amount;
+  updateTrackProgress(track || 'hpcl', amount);
+  // Boost relevant stat
+  const statMap = { hpcl:'INT', bsnl:'INT', ai:'INT', gym:'STR', life:'VIT' };
+  const stat = statMap[track] || 'INT';
+  S.stats[stat] = (S.stats[stat] || 10) + 1;
+  S.stats.WIL = (S.stats.WIL || 10) + (S.streak > 0 ? 1 : 0);
+
+  while (S.exp >= S.expNeeded) {
+    S.exp -= S.expNeeded;
+    levelUp();
+  }
+}
+
+function levelUp() {
+  S.level++;
+  S.expNeeded = Math.floor(S.expNeeded * 1.5);
+  // boost all stats
+  for (const k in S.stats) S.stats[k] += Math.floor(Math.random() * 2) + 1;
+  // unlock shadow
+  const shadow = S.shadows.find(sh => sh.locked && S.level >= sh.reqLv);
+  if (shadow) {
+    shadow.locked = false;
+    showNotif(`⚡ LEVEL UP Lv.${S.level}! SHADOW EXTRACTED: ${shadow.name}`, 'gold');
+    renderShadows();
+  } else {
+    showNotif(`⚡ LEVEL UP! You are now Lv.${S.level}`, 'gold');
+  }
+  updateTopbar();
+  renderStats();
+}
+
+function addQuest() {
+  const name = document.getElementById('qName').value.trim();
+  const track = document.getElementById('qTrack').value;
+  const type = document.getElementById('qType').value;
+  const exp = parseInt(document.getElementById('qExp').value) || 15;
+  if (!name) { showNotif('Enter a quest name.', 'red'); return; }
+  S.quests.push({ id: S.nextId++, name, desc:'Custom quest', track, type, exp, done:false, time:'' });
+  document.getElementById('qName').value = '';
+  document.getElementById('qExp').value = '';
+  showNotif(`Quest added: ${name}`);
+  renderQuests();
+  save();
+}
+
+// ─── SCHEDULE ────────────────────────────────────────────────────────────────
+function renderSchedule() {
+  const tl = document.getElementById('timeline');
+  tl.innerHTML = '';
+  const now = new Date();
+  const currentHour = now.getHours() + now.getMinutes() / 60;
+
+  SCHEDULE.forEach((item, i) => {
+    const [h, m] = item.time.split(':').map(Number);
+    const itemHour = h + (m || 0) / 60;
+    const nextItem = SCHEDULE[i + 1];
+    const nextHour = nextItem ? (() => { const [nh, nm] = nextItem.time.split(':').map(Number); return nh + (nm||0)/60; })() : 24;
+    const isNow = currentHour >= itemHour && currentHour < nextHour;
+
+    const typeClass = { gym:'gym-time', rest:'rest', work:'work-time', study:'', meal:'meal-time' }[item.type] || '';
+    const cardClass = `tl-card ${typeClass} ${isNow ? 'active-now' : ''}`;
+
+    const trackBadges = item.tracks.map(t => {
+      const colors = { hpcl:'var(--red)', bsnl:'var(--green)', ai:'var(--blue)', gym:'var(--orange)', work:'var(--text2)', rest:'var(--text2)' };
+      const labels = { hpcl:'HPCL', bsnl:'BSNL', ai:'DATA/AI', gym:'GYM', work:'WORK', rest:'REST', meal:'MEAL' };
+      return `<span class="tl-track" style="color:${colors[t]};border-color:${colors[t]}20">${labels[t]||t.toUpperCase()}</span>`;
+    }).join('');
+
+    tl.innerHTML += `
+      <div class="tl-row">
+        <div class="tl-time">${item.time}</div>
+        <div class="tl-dot-wrap">
+          <div class="tl-dot" style="${isNow ? `border-color:var(--blue);box-shadow:0 0 10px rgba(56,189,248,0.5)` : ''}"></div>
+          ${i < SCHEDULE.length-1 ? '<div class="tl-line"></div>' : ''}
+        </div>
+        <div class="${cardClass}">
+          <div class="tl-label">
+            ${item.label}
+            ${isNow ? '<span class="now-badge">NOW</span>' : ''}
+            ${trackBadges}
+          </div>
+          <div class="tl-sub">${item.sub}</div>
+        </div>
+      </div>
+    `;
+  });
+}
+
+// ─── ROADMAP ─────────────────────────────────────────────────────────────────
+let activeTrack = 'hpcl';
+function switchTrack(track, btn) {
+  activeTrack = track;
+  document.querySelectorAll('.track-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  renderWeeks();
+}
+
+function renderWeeks() {
+  const container = document.getElementById('weekCards');
+  container.innerHTML = '';
+  const weeks = WEEKS[activeTrack] || [];
+  weeks.forEach((w, i) => {
+    const statusMap = {
+      current: '<span class="week-status ws-current">ACTIVE</span>',
+      done: '<span class="week-status ws-done">✓ DONE</span>',
+      upcoming: '<span class="week-status ws-upcoming">UPCOMING</span>',
+      urgent: '<span class="week-status ws-urgent">⚡ URGENT</span>',
+    };
+    const card = document.createElement('div');
+    card.className = 'week-card';
+    card.innerHTML = `
+      <div class="week-header" onclick="toggleWeek(this)">
+        <div>
+          <div class="week-title">DAYS ${w.days}</div>
+          <div class="week-dates">${w.dates}</div>
+        </div>
+        ${statusMap[w.status] || statusMap.upcoming}
+      </div>
+      <div class="week-body ${w.status === 'current' ? 'open' : ''}">
+        <div class="week-topic">
+          <div class="wt-dot wt-${activeTrack === 'hpcl' ? 'red' : activeTrack === 'bsnl' ? 'green' : 'blue'}"></div>
+          <div><div class="wt-label">${w.focus}</div><div class="wt-sub">${w.sub}</div></div>
+        </div>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function toggleWeek(header) {
+  const body = header.nextElementSibling;
+  body.classList.toggle('open');
+}
+
+// ─── SHADOWS ─────────────────────────────────────────────────────────────────
+function renderShadows() {
+  const g = document.getElementById('shadowGrid');
+  g.innerHTML = '';
+  S.shadows.forEach(sh => {
+    const card = document.createElement('div');
+    card.className = 'shadow-card ' + (sh.locked ? 'locked' : 'unlocked');
+    card.innerHTML = `
+      <div class="sh-unlock-req">${sh.locked ? sh.unlock : '✓'}</div>
+      <div class="sh-icon">${sh.icon}</div>
+      <div class="sh-name">${sh.name}</div>
+      <div class="sh-rank">${sh.locked ? '???' : sh.rank}</div>
+      <div class="sh-desc">${sh.locked ? 'Locked' : sh.desc}</div>
+    `;
+    if (!sh.locked) card.onclick = () => showNotif(`${sh.icon} ${sh.name} — ${sh.rank}: ${sh.desc}`);
+    g.appendChild(card);
+  });
+}
+
+// ─── NOTIFICATION ────────────────────────────────────────────────────────────
+let notifTimer;
+function showNotif(msg, type = 'normal') {
+  const el = document.getElementById('notif');
+  el.textContent = msg;
+  el.className = 'notif show' + (type === 'gold' ? ' gold' : type === 'red' ? ' red' : '');
+  clearTimeout(notifTimer);
+  notifTimer = setTimeout(() => { el.className = 'notif'; }, 2800);
+}
+
+// ─── START ───────────────────────────────────────────────────────────────────
+runBoot();
+
+// ─── PWA SERVICE WORKER ───────────────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
